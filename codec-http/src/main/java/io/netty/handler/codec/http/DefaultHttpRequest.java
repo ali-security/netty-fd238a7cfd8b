@@ -24,6 +24,7 @@ public class DefaultHttpRequest extends DefaultHttpMessage implements HttpReques
     private static final int HASH_CODE_PRIME = 31;
     private HttpMethod method;
     private String uri;
+    private final boolean validateRequestLine;
 
     /**
      * Creates a new instance.
@@ -48,6 +49,7 @@ public class DefaultHttpRequest extends DefaultHttpMessage implements HttpReques
         super(httpVersion, validateHeaders, false);
         this.method = checkNotNull(method, "method");
         this.uri = checkNotNull(uri, "uri");
+        this.validateRequestLine = true;
         HttpUtil.validateRequestLineTokens(httpVersion, method, uri);
     }
 
@@ -77,6 +79,7 @@ public class DefaultHttpRequest extends DefaultHttpMessage implements HttpReques
         super(httpVersion, headers);
         this.method = checkNotNull(method, "method");
         this.uri = checkNotNull(uri, "uri");
+        this.validateRequestLine = validateRequestLine;
         if (validateRequestLine) {
             HttpUtil.validateRequestLineTokens(httpVersion, method, uri);
         }
@@ -106,8 +109,9 @@ public class DefaultHttpRequest extends DefaultHttpMessage implements HttpReques
 
     @Override
     public HttpRequest setMethod(HttpMethod method) {
-        if (method == null) {
-            throw new NullPointerException("method");
+        checkNotNull(method, "method");
+        if (validateRequestLine) {
+            HttpUtil.validateRequestLineTokens(protocolVersion(), method, uri);
         }
         this.method = method;
         return this;
@@ -115,8 +119,9 @@ public class DefaultHttpRequest extends DefaultHttpMessage implements HttpReques
 
     @Override
     public HttpRequest setUri(String uri) {
-        if (uri == null) {
-            throw new NullPointerException("uri");
+        checkNotNull(uri, "uri");
+        if (validateRequestLine) {
+            HttpUtil.validateRequestLineTokens(protocolVersion(), method, uri);
         }
         this.uri = uri;
         return this;

@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Random;
 
 import static io.netty.handler.codec.http.HttpHeadersTestUtils.of;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
@@ -250,9 +251,61 @@ public class DefaultHttpRequestTest {
     }
 
     @Test
+    public void setUriMustRejectIllegalUrisByDefault() {
+        for (String uri : invalidUris()) {
+            DefaultHttpRequest request = new DefaultHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.GET, "/");
+            try {
+                request.setUri(uri);
+                fail("Expected IllegalArgumentException for URI: " + uri);
+            } catch (IllegalArgumentException expected) {
+                // expected
+            }
+            assertTrue("/".equals(request.uri()));
+
+            DefaultFullHttpRequest fullRequest =
+                    new DefaultFullHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.GET, "/");
+            try {
+                fullRequest.setUri(uri);
+                fail("Expected IllegalArgumentException for URI: " + uri);
+            } catch (IllegalArgumentException expected) {
+                // expected
+            } finally {
+                fullRequest.release();
+            }
+        }
+    }
+
+    @Test
+    public void setUriOnFullRequestMustRejectIllegalUrisByDefault() {
+        for (String uri : invalidUris()) {
+            DefaultFullHttpRequest request =
+                    new DefaultFullHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.GET, "/safe");
+            try {
+                request.setUri(uri);
+                fail("Expected IllegalArgumentException for URI: " + uri);
+            } catch (IllegalArgumentException expected) {
+                // expected
+            }
+            try {
+                // A rejected URI must not have been stored.
+                assertEquals("/safe", request.uri());
+            } finally {
+                request.release();
+            }
+        }
+    }
+
+    @Test
     public void constructorMustAcceptValidUris() {
         for (String uri : validUris()) {
             new DefaultHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.GET, uri);
+        }
+    }
+
+    @Test
+    public void setUriMustAcceptValidUris() {
+        for (String uri : validUris()) {
+            new DefaultHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.GET, "/").setUri(uri);
         }
     }
 
@@ -269,11 +322,36 @@ public class DefaultHttpRequestTest {
     }
 
     @Test
+    public void setMethodMustRejectIllegalHttpMethodByDefault() {
+        for (String method : invalidMethods()) {
+            DefaultHttpRequest request = new DefaultFullHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.GET, "/");
+            try {
+                request.setMethod(methodWithAsciiName(method));
+                fail("Expected IllegalArgumentException for method: " + method);
+            } catch (IllegalArgumentException expected) {
+                // expected
+            }
+            assertTrue(HttpMethod.GET == request.method());
+        }
+    }
+
+    @Test
     public void constructorMustAcceptAllHttpMethods() {
         for (String method : validMethods()) {
             new DefaultHttpRequest(HttpVersion.HTTP_1_0, methodWithAsciiName(method), "/");
 
             new DefaultHttpRequest(HttpVersion.HTTP_1_0, new HttpMethod(method), "/");
+        }
+    }
+
+    @Test
+    public void setMethodMustAcceptAllHttpMethods() {
+        for (String method : validMethods()) {
+            DefaultHttpRequest request = new DefaultHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.GET, "/");
+
+            request.setMethod(methodWithAsciiName(method));
+
+            request.setMethod(new HttpMethod(method));
         }
     }
 
