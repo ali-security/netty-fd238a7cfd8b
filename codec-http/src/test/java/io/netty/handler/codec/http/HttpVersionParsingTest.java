@@ -161,4 +161,39 @@ public class HttpVersionParsingTest {
             // expected
         }
     }
+
+    @Test
+    public void testLeadingNulInValueOfIsRejected() {
+        assertValueOfRejected((char) 0x00 + "HTTP/1.1");
+    }
+
+    @Test
+    public void testTrailingNulInValueOfIsRejected() {
+        assertValueOfRejected("HTTP/1.1" + (char) 0x00);
+    }
+
+    @Test
+    public void testLeadingControlCharInValueOfIsRejected() {
+        // CR, LF, VT and FF must all be rejected in the version token.
+        for (int control : new int[] {0x0D, 0x0A, 0x0B, 0x0C}) {
+            assertValueOfRejected((char) control + "HTTP/1.1");
+        }
+    }
+
+    @Test
+    public void testLeadingSpaceInValueOfIsRejected() {
+        assertValueOfRejected(" HTTP/1.1");
+    }
+
+    @Test
+    public void testLeadingNulInCustomVersionIsRejected() {
+        assertValueOfRejected((char) 0x00 + "ICAP/1.0");
+    }
+
+    @Test
+    public void testValidVersionsResolveCorrectly() {
+        assertSame(HttpVersion.HTTP_1_1, HttpVersion.valueOf("HTTP/1.1"));
+        assertSame(HttpVersion.HTTP_1_0, HttpVersion.valueOf("HTTP/1.0"));
+        assertEquals("ICAP", HttpVersion.valueOf("icap/1.0").protocolName());
+    }
 }
