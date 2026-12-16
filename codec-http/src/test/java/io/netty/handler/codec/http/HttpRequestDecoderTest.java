@@ -475,6 +475,14 @@ public class HttpRequestDecoderTest {
     }
 
     @Test
+    public void testWhitespace() {
+        String requestStr = "GET /some/path HTTP/1.1\r\n" +
+                "Transfer-Encoding : chunked\r\n" +
+                "Host: netty.io\r\n\r\n";
+        testInvalidHeaders0(requestStr);
+    }
+
+    @Test
     public void testMultipleContentLengthHeaders() {
         String requestStr = "GET /some/path HTTP/1.1\r\n" +
                 "Content-Length: 1\r\n" +
